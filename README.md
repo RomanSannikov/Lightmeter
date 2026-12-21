@@ -4,9 +4,11 @@ Lightmeter uses your phone's camera to recommend **shutter speed, aperture, and 
 
 ## Get started
 
-**Try the demo:** Open [index.html](index.html) in a browser. The included photo lets you try the controls without granting camera access. The app uses vanilla JavaScript, HTML, and CSS, with no dependencies or build step.
+Open [index.html](index.html) in a browser. Lightmeter tries to start the camera automatically. Allow access if prompted. If you decline or the camera is unavailable, the meter uses the included photo. Tap **Start camera** to retry or **Stop camera** to return to the demo.
 
-**Use your phone's camera:** Serve `index.html`, `styles.css`, `app.js`, `exposure.js`, and `sample.js` together on an HTTPS static host. Open the site on your phone, tap **Start camera**, and allow camera access. Browsers also allow `localhost` on the same device, but a computer's local network address over plain HTTP isn't a secure connection.
+**Use your phone's camera:** Serve `index.html`, `styles.css`, `app.js`, `exposure.js`, and `sample.js` together on an HTTPS static host. Browsers also allow `localhost` on the same device, but a computer's local network address over plain HTTP isn't a secure connection.
+
+The app uses vanilla JavaScript, HTML, and CSS, with no dependencies or build step.
 
 ## Take a reading
 

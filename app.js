@@ -378,13 +378,13 @@ function stopCamera() {
   measure(true);
 }
 
-async function startCamera(facing = "environment") {
+async function startCamera(facing = "environment", onUnavailable = notify) {
   if (!window.isSecureContext) {
-    notify("Camera access requires a secure connection. Open this page over HTTPS on your phone.");
+    onUnavailable("Camera access requires a secure connection. Open this page over HTTPS on your phone.");
     return;
   }
   if (!navigator.mediaDevices?.getUserMedia) {
-    notify("This browser does not support camera access. Try Safari or Chrome.");
+    onUnavailable("This browser does not support camera access. Try Safari or Chrome.");
     return;
   }
 
@@ -420,7 +420,7 @@ async function startCamera(facing = "environment") {
       NotFoundError: "No camera was found. Connect a camera or open this page on your phone.",
       NotReadableError: "The camera is unavailable. Close other apps using it and try again.",
     };
-    notify(messages[error.name] || `Could not start the camera: ${error.message}`);
+    onUnavailable(messages[error.name] || `Could not start the camera: ${error.message}`);
     return;
   }
   showSource("live");
@@ -429,6 +429,10 @@ async function startCamera(facing = "environment") {
   timer = setInterval(() => {
     if (state === "live" && !document.hidden) measure();
   }, 200);
+}
+
+function autoStartCamera() {
+  return startCamera("environment", message => console.warn(`Using the demo photo. ${message}`));
 }
 
 camera.onclick = () => state === "demo" ? startCamera() : stopCamera();
@@ -447,7 +451,12 @@ hold.onclick = async () => {
     }
   }
 };
-window.addEventListener("pagehide", stopCamera);
+window.addEventListener("pagehide", event => {
+  if (event.persisted && state !== "demo") {
+    window.addEventListener("pageshow", autoStartCamera, { once: true });
+  }
+  stopCamera();
+});
 $("#notice button").onclick = () => { $("#notice").hidden = true; };
 for (const button of document.querySelectorAll("[data-open]")) {
   button.onclick = () => $(`#${button.dataset.open}`).showModal();
@@ -462,3 +471,4 @@ sample.onload = () => measure(true);
 sample.onerror = () => notify("The sample photo could not load. Start the camera for a live reading.");
 sample.src = sampleImage;
 new ResizeObserver(() => measure(true)).observe(viewfinder);
+autoStartCamera();
