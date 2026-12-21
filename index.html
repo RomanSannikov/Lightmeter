@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0e11">
+  <title>Lightmeter — Camera exposure assistant</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="sample.js"></script>
+  <script defer src="exposure.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="camera-icon" viewBox="0 0 24 24">
+      <path d="M3.8 6.5H7l1.8-3h6.4l1.8 3h3.2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3.8a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z"/>
+      <circle cx="12" cy="13" r="4.1"/>
+    </symbol>
+    <symbol id="stop-icon" viewBox="0 0 24 24">
+      <rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" />
+    </symbol>
+    <symbol id="pause-icon" viewBox="0 0 24 24">
+      <path d="M8.5 5.5v13m7-13v13" stroke-width="3.4"/>
+    </symbol>
+    <symbol id="play-icon" viewBox="0 0 24 24">
+      <path d="M7 4.5 19 12 7 19.5Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="unlocked-icon" viewBox="0 0 24 24">
+      <path d="M7 10V7a5 5 0 0 1 9.9-1"/>
+      <rect x="4" y="10" width="16" height="11" rx="2.4"/>
+    </symbol>
+    <symbol id="locked-icon" viewBox="0 0 24 24">
+      <path d="M7 10V7a5 5 0 1 1 10 0v3"/>
+      <rect x="4" y="10" width="16" height="11" rx="2.4" fill="currentColor"/>
+    </symbol>
+    <symbol id="close-icon" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M6 18 18 6"/>
+    </symbol>
+  </svg>
+
+  <div class="app">
+    <header class="topbar">
+      <h1>
+        <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+          <path id="blade" d="M2.65 12.65A18.9 18.9 0 0 1 16.5 1.42L23 12.65Z"/>
+          <use href="#blade" transform="rotate(60 20 20)"/>
+          <use href="#blade" transform="rotate(120 20 20)"/>
+          <use href="#blade" transform="rotate(180 20 20)"/>
+          <use href="#blade" transform="rotate(240 20 20)"/>
+          <use href="#blade" transform="rotate(300 20 20)"/>
+        </svg>
+        Lightmeter
+      </h1>
+      <div class="actions">
+        <button class="icon-button" data-open="guide" aria-label="How to use Lightmeter" title="How to use Lightmeter">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M9.3 9a2.7 2.7 0 1 1 4.2 2.25C12.6 11.9 12 12.2 12 13.5M12 16.7v.1"/></svg>
+        </button>
+        <button class="icon-button" data-open="preferences" aria-label="Meter settings" title="Meter settings">
+          <svg viewBox="0 0 24 24">
+            <path d="m9.6 4.1.6-2h3.6l.6 2 2.2 1.3 2.1-.5 1.8 3.2L19 9.6v4.8l1.5 1.5-1.8 3.2-2.1-.5-2.2 1.3-.6 2h-3.6l-.6-2-2.2-1.3-2.1.5-1.8-3.2L5 14.4V9.6L3.5 8.1l1.8-3.2 2.1.5Z"/>
+            <circle cx="12" cy="12" r="3.3"/>
+          </svg>
+        </button>
+        <button id="camera" class="primary">
+          <svg><use href="#camera-icon"/></svg>
+          <span>Start camera</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section id="viewfinder" aria-label="Camera viewfinder">
+        <img id="sample" alt="Demo scene: sunrise over a mountain ridge and clouds">
+        <video id="video" muted playsinline></video>
+        <div id="grid"></div>
+        <button id="target" aria-label="Set spot meter at this point in the viewfinder">
+          <svg id="reticle" viewBox="0 0 72 72">
+            <path d="M2 19V6q0-4 4-4h13m34 0h13q4 0 4 4v13m0 34v13q0 4-4 4H53m-34 0H6q-4 0-4-4V53"/>
+            <path d="M31 36h10m-5-5v10"/>
+          </svg>
+        </button>
+        <div class="view-tools">
+          <span id="source" class="badge">Demo</span>
+          <button id="flip" class="icon-button" aria-label="Switch camera" title="Switch camera" hidden>
+            <svg viewBox="0 0 24 24">
+              <path d="M20.5 10A8.7 8.7 0 0 0 5 6.5L3.5 9m0-5v5h5M3.5 14A8.7 8.7 0 0 0 19 17.5l1.5-2.5m0 5v-5h-5"/>
+            </svg>
+          </button>
+          <button id="hold" class="icon-button" aria-label="Pause meter" title="Pause meter" hidden>
+            <svg><use href="#pause-icon"/></svg>
+          </button>
+          <button id="toggle-grid" class="icon-button" aria-label="Grid" title="Toggle grid" aria-pressed="true">
+            <svg viewBox="0 0 24 24"><path d="M8.5 3v18m7-18v18M3 8.5h18M3 15.5h18"/></svg>
+          </button>
+          <button id="toggle-histogram" class="icon-button" aria-label="Histogram" title="Toggle histogram" aria-pressed="true">
+            <svg viewBox="0 0 24 24"><path d="M3 4v16h18M7.5 15.5V11M13 15.5V5.5m5.5 10V8.8" stroke-width="2.1"/></svg>
+          </button>
+        </div>
+        <div class="view-data">
+          <div class="reading" title="Scene exposure value at ISO 100">
+            <button id="estimate" data-open="preferences" title="Adjust the camera estimate" hidden></button>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><path d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2 6 6m12 12 1.8 1.8M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
+            <span id="ev">—</span> EV
+          </div>
+          <canvas id="histogram" width="384" height="142" aria-label="Scene brightness histogram"></canvas>
+        </div>
+        <div id="notice" role="alert" hidden>
+          <span></span>
+          <button class="icon-button" aria-label="Dismiss message"><svg><use href="#close-icon"/></svg></button>
+        </div>
+      </section>
+
+      <section class="controls" aria-label="Exposure settings">
+        <div class="heading">
+          <h2>Exposure</h2>
+          <span id="mode" class="badge">Auto</span>
+        </div>
+        <button id="reset" aria-label="Reset to auto" title="Unlock all settings and reset compensation">
+          <svg viewBox="0 0 24 24"><path d="M4.2 10a8 8 0 1 1 .9 6.1M4 4.8V10h5.2"/></svg>
+          Reset
+        </button>
+
+        <div class="settings">
+          <div id="dials"></div>
+          <p class="hint" id="hint" role="status">Drag a value to lock it. Tap the lock to release.</p>
+        </div>
+
+        <section class="compensation">
+          <div class="section-heading">
+            <h3><label for="compensation">Exposure compensation</label></h3>
+            <button id="zero" title="Reset exposure compensation" aria-label="Reset exposure compensation">0.0 EV</button>
+          </div>
+          <div class="scale">
+            <button id="decrease" class="icon-button" aria-label="Decrease exposure compensation">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+            </button>
+            <div class="ruler">
+              <div id="ticks" aria-hidden="true"></div>
+              <div id="needle"></div>
+              <input id="compensation" type="range" min="-9" max="9" step="1" value="0">
+            </div>
+            <button id="increase" class="icon-button" aria-label="Increase exposure compensation">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="metering" aria-label="Metering mode">
+          <h3>Metering mode</h3>
+          <div class="segments">
+            <button data-meter="average" aria-pressed="false" title="Average metering">
+              <svg viewBox="0 0 24 24">
+                <rect x="2" y="4" width="20" height="16" rx="3"/>
+                <path d="M8.5 4v16m7-16v16M2 12h20"/>
+              </svg>
+              Average
+            </button>
+            <button data-meter="center" aria-pressed="true" title="Center-weighted metering">
+              <svg viewBox="0 0 24 24">
+                <rect x="2" y="4" width="20" height="16" rx="3"/>
+                <circle cx="12" cy="12" r="4.4"/>
+              </svg>
+              Center
+            </button>
+            <button data-meter="spot" aria-pressed="false" title="Spot metering">
+              <svg viewBox="0 0 24 24">
+                <rect x="2" y="4" width="20" height="16" rx="3"/>
+                <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+              </svg>
+              Spot
+            </button>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <template id="dial">
+    <div class="dial">
+      <button class="lock" aria-pressed="false">
+        <span></span><svg><use href="#unlocked-icon"/></svg>
+      </button>
+      <div class="wheel" role="spinbutton" tabindex="0" aria-valuemin="0" aria-describedby="hint">
+        <div class="strip" aria-hidden="true"></div>
+      </div>
+    </div>
+  </template>
+
+  <dialog id="choices" aria-labelledby="choices-title">
+    <div class="dialog-heading">
+      <h2 id="choices-title"></h2>
+      <button class="icon-button close" aria-label="Close"><svg><use href="#close-icon"/></svg></button>
+    </div>
+    <div id="values"></div>
+  </dialog>
+
+  <dialog id="preferences" aria-labelledby="preferences-title">
+    <div class="dialog-heading">
+      <h2 id="preferences-title">Meter settings</h2>
+      <button class="icon-button close" aria-label="Close"><svg><use href="#close-icon"/></svg></button>
+    </div>
+    <label for="profile">Shooting profile</label>
+    <select id="profile">
+      <option value="balanced">Balanced · everyday handheld</option>
+      <option value="portrait">Portrait · wider aperture</option>
+      <option value="landscape">Landscape · greater depth of field</option>
+      <option value="action">Action · faster shutter</option>
+    </select>
+    <label for="widest">Widest aperture in auto</label>
+    <select id="widest"></select>
+    <div id="reference-settings">
+      <label for="reference">Camera lighting reference</label>
+      <select id="reference">
+        <option value="3">Night street · EV 3</option>
+        <option value="5">Dim interior · EV 5</option>
+        <option value="8" selected>Indoors · EV 8</option>
+        <option value="10">Bright interior · EV 10</option>
+        <option value="12">Outdoor shade · EV 12</option>
+        <option value="13">Overcast · EV 13</option>
+        <option value="15">Full sun · EV 15</option>
+      </select>
+      <p>When the browser hides camera ISO or shutter speed, match this to the lighting. The preview can only estimate changes around that reference.</p>
+    </div>
+    <div id="lens-settings" hidden>
+      <label for="lens">Phone lens aperture</label>
+      <select id="lens"></select>
+      <p>Match the active phone lens. The meter combines this with the ISO and shutter speed reported by your phone.</p>
+    </div>
+    <button class="primary close">Done</button>
+  </dialog>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-heading">
+      <h2 id="guide-title">Using Lightmeter</h2>
+      <button class="icon-button close" aria-label="Close"><svg><use href="#close-icon"/></svg></button>
+    </div>
+    <h3>Measure the light</h3>
+    <p>Start the camera and point it at your subject. The demo uses a sample photo. Frames stay on this device.</p>
+    <p>Average reads the whole frame. Center gives more weight to the middle. Tap the preview to spot-meter a specific area.</p>
+    <h3>Choose what stays fixed</h3>
+    <p>Drag a wheel or tap its value to choose a setting. Lock up to two; the others adjust automatically. Tap a lock to release it, or Reset for full auto.</p>
+    <h3>Set your camera</h3>
+    <p>Dial the suggested values into your camera. Positive compensation brightens the photo; negative compensation darkens it. This app does not change the phone’s camera controls.</p>
+    <h3>Check the estimate</h3>
+    <p>Phone auto-exposure can mask changes in light. Set the lighting reference or phone lens aperture in Meter settings and check a test shot.</p>
+    <button class="primary close">Got it</button>
+  </dialog>
+  <noscript>Lightmeter needs JavaScript to calculate exposure and use the camera.</noscript>
+</body>
+</html>
